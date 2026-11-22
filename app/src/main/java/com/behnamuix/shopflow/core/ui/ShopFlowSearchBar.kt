@@ -27,6 +27,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 @Composable
 fun ShopFlowSearchBar(
@@ -40,78 +43,80 @@ fun ShopFlowSearchBar(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(54.dp)
-            .background(
-                color = Color(0xFF1C1C1E),
-                shape = RoundedCornerShape(16.dp),
-            )
-            .border(
-                width = 1.dp,
-                color = Color(0xFF2C2C2E),
-                shape = RoundedCornerShape(16.dp),
-            )
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Search,
-            contentDescription = "Search",
-            tint = Color(0xFF8E8E93),
-            modifier = Modifier.padding(start = 10.dp),
-        )
-
-        TextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f),
-            placeholder = {
-                Text(
-                    text = placeholderText,
-                    color = Color(0xFF8E8E93),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Start,
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .background(
+                    color = Color(0xFF1C1C1E),
+                    shape = RoundedCornerShape(16.dp),
                 )
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(
-                onSearch = {
-                    keyboardController?.hide()
-                    onSearch(query)
+                .border(
+                    width = 1.dp,
+                    color = Color(0xFF2C2C2E),
+                    shape = RoundedCornerShape(16.dp),
+                )
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = "Search",
+                tint = Color(0xFF8E8E93),
+                modifier = Modifier.padding(start = 10.dp),
+            )
+
+            TextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.weight(1f),
+                placeholder = {
+                    Text(
+                        text = placeholderText,
+                        color = Color(0xFF8E8E93),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Start,
+                    )
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        keyboardController?.hide()
+                        onSearch(query)
+                    }
+                ),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    cursorColor = Color(0xFFEF4444),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                )
+            )
+
+            if (query.isNotEmpty()) {
+                IconButton(onClick = onClear) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Clear",
+                        tint = Color(0xFF8E8E93),
+                    )
                 }
-            ),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                cursorColor = Color(0xFFEF4444),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-            )
-        )
-
-        if (query.isNotEmpty()) {
-            IconButton(onClick = onClear) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Clear",
-                    tint = Color(0xFF8E8E93),
-                )
             }
-        }
 
-        if (onFilterClick != null) {
-            IconButton(onClick = onFilterClick) {
-                Icon(
-                    imageVector = Icons.Rounded.FilterList,
-                    contentDescription = "Filter",
-                    tint = Color(0xFFEF4444),
-                )
+            if (onFilterClick != null) {
+                IconButton(onClick = onFilterClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.FilterList,
+                        contentDescription = "Filter",
+                        tint = Color(0xFFEF4444),
+                    )
+                }
             }
         }
     }

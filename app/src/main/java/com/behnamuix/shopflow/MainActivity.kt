@@ -59,7 +59,7 @@ fun MainScreen() {
 
     val entryProvider = entryProvider<NavKey> {
         entry<HomeRoute> {
-            HomeScreen()
+            HomeScreen(nav=navigator)
         }
         entry<CategoriesRoute> {
             CategoriesScreen()

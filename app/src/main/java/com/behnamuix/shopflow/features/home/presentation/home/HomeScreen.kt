@@ -1,12 +1,8 @@
 package com.behnamuix.shopflow.features.home.presentation.home
 
-import com.behnamuix.shopflow.core.ui.ShopFlowSearchBar
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,8 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,35 +18,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.ShoppingBasket
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButtonDefaults.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,20 +62,20 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.behnamuix.shopflow.R
-import com.behnamuix.shopflow.features.home.data.remote.dto.home.Category
+import com.behnamuix.shopflow.core.navigation.CategoriesRoute
+import com.behnamuix.shopflow.core.navigation.Navigator
+import com.behnamuix.shopflow.core.ui.ShopFlowSearchBar
 import com.behnamuix.shopflow.features.home.data.remote.dto.home.FakeCategories
-import com.behnamuix.shopflow.features.home.data.remote.dto.home.MainCategory
 import com.behnamuix.shopflow.features.home.domain.model.PhoneModel
-
 import com.behnamuix.shopflow.features.home.domain.model.ProductModel
 import com.behnamuix.shopflow.ui.theme.Bakh
 import java.text.NumberFormat
-import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(viewModel: HomeViewModel = hiltViewModel(),
+               nav: Navigator) {
     val homeState by viewModel.homeState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
 
@@ -96,16 +84,22 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         viewModel.onAction(HomeContract.HomeAction.GetPhones)
     }
 
-    Scaffold { innerPadding ->
+    Scaffold() { innerPadding ->
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item{
+            item {
+                CustomToolbar()
+            }
+            item {
+                HeroSection()
+            }
+            item {
                 StoreSearchField(
                     query = query,
                     onQueryChange = { query = it },
@@ -114,24 +108,109 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     }
                 )
             }
-
-            item {
-                HeroSection()
-            }
-
             item {
 
-            }
+               CategoryMiniSection(nav)
 
+            }
             item {
-                PhoneSection("جدیدترین گوشی های تلفن",homeState)
+                PhoneSection("جدیدترین گوشی های تلفن", homeState)
             }
-
             item {
                 NewProductSection(" جدیدترین لوازم آرایشی", homeState)
             }
         }
     }
+}
+
+@Composable
+fun CategoryMiniSection(nav: Navigator) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "دسته بندی",
+            Modifier.fillMaxWidth(),
+            textAlign = TextAlign.End,
+            fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl
+        ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(FakeCategories.mainCategories) {
+
+                    Column {
+                        Box(
+                            modifier = Modifier
+                                .size(60.dp)
+                                .clickable(onClick = {
+                                    nav.navigate(CategoriesRoute)
+
+                                })
+
+                                .clip(RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // تصویر
+                            AsyncImage(
+                                model = it.image,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+
+                            // لایه تیره روی تصویر
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.35f))
+                            )
+
+                            // متن وسط تصویر
+                            Text(
+                                text = it.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                        }
+                    }
+
+
+                }
+            }
+        }
+    }
+
+}
+
+@Composable
+fun CustomToolbar() {
+    OutlinedCard(Modifier.padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(12.dp)) {
+            Icon(
+                imageVector = Icons.Outlined.ShoppingCart,
+                contentDescription = ""
+            )
+            Spacer(Modifier.width(16.dp))
+            Icon(
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = ""
+            )
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text("سلام بهنام محجوب عزیز",style = MaterialTheme.typography.bodyMedium,)
+
+                Text("عصر بخیر", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+
 }
 
 
@@ -299,10 +378,6 @@ fun HeroSection() {
         }
     }
 }
-
-
-
-
 
 
 @Composable
@@ -737,6 +812,7 @@ fun PhoneItemCard(item: PhoneModel) {
         }
     }
 }
+
 @Composable
 fun StoreSearchField(
     query: String,
