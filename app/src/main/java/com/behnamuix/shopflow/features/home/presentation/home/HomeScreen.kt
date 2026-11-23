@@ -194,12 +194,12 @@ fun CustomToolbar() {
         Row(verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(12.dp)) {
             Icon(
-                imageVector = Icons.Outlined.ShoppingCart,
+                painter = painterResource(R.drawable.icon_cart),
                 contentDescription = ""
             )
             Spacer(Modifier.width(16.dp))
             Icon(
-                imageVector = Icons.Outlined.Notifications,
+                painter = painterResource(R.drawable.icon_notif),
                 contentDescription = ""
             )
             Spacer(Modifier.weight(1f))

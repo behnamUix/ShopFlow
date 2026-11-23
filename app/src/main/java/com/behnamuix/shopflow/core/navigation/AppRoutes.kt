@@ -3,7 +3,6 @@ package com.behnamuix.shopflow.core.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.Category
@@ -13,6 +12,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
+import com.behnamuix.shopflow.R
 import kotlinx.serialization.Serializable
 
 sealed interface AppRoute : NavKey
@@ -35,39 +35,39 @@ data object ProfileRoute : AppRoute
 enum class BottomNavItem(
     val route: NavKey,
     val title: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    val selectedIcon: Int,
+    val unselectedIcon: Int,
     val badgeCount: Int? = null,
 ) {
     HOME(
         route = HomeRoute,
         title = "خانه",
-        selectedIcon = Icons.Filled.Home,
-        unselectedIcon = Icons.Outlined.Home,
+        selectedIcon = R.drawable.home_icon,
+        unselectedIcon = R.drawable.home_icon
     ),
     CATEGORIES(
         route = CategoriesRoute,
         title = "دسته بندی",
-        selectedIcon = Icons.Filled.Category,
-        unselectedIcon = Icons.Outlined.Category,
+        selectedIcon = R.drawable.icon_catgeory,
+        unselectedIcon = R.drawable.icon_catgeory,
     ),
     CART(
         route = CartRoute,
         title = "سبد خرید",
-        selectedIcon = Icons.Filled.ShoppingCart,
-        unselectedIcon = Icons.Outlined.ShoppingCart,
+        selectedIcon = R.drawable.icon_cart,
+        unselectedIcon = R.drawable.icon_cart,
         badgeCount = 3,
     ),
     WISHLIST(
         route = WishlistRoute,
         title = "علاقه مندی",
-        selectedIcon = Icons.Filled.Favorite,
-        unselectedIcon = Icons.Outlined.FavoriteBorder,
+        selectedIcon = R.drawable.favorite_icon,
+        unselectedIcon = R.drawable.favorite_icon,
     ),
     PROFILE(
         route = ProfileRoute,
         title = "پروفایل",
-        selectedIcon = Icons.Filled.Person,
-        unselectedIcon = Icons.Outlined.Person,
+        selectedIcon = R.drawable.icon_user,
+        unselectedIcon = R.drawable.icon_user,
     )
 }
