@@ -2,6 +2,8 @@ package com.behnamuix.shopflow.features.home.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.behnamuix.shopflow.features.cart.domain.model.CartItem
+import com.behnamuix.shopflow.features.cart.domain.usecase.AddToCartUseCase
 import com.behnamuix.shopflow.features.home.domain.usecase.HomeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +15,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val productUseCase: HomeUseCase,
+    private val addToCartUseCase: AddToCartUseCase
 ) : ViewModel() {
     private val _homeState = MutableStateFlow(HomeContract.HomeState())
     val homeState: StateFlow<HomeContract.HomeState> = _homeState.asStateFlow()
@@ -22,6 +25,36 @@ class HomeViewModel @Inject constructor(
             is HomeContract.HomeAction.GetProducts -> getProducts()
             is HomeContract.HomeAction.GetCategories -> getCategory()
             is HomeContract.HomeAction.GetPhones -> getPhones()
+            is HomeContract.HomeAction.AddToCart -> {
+                viewModelScope.launch {
+                    addToCartUseCase(
+                        CartItem(
+                            id = action.product.id,
+                            title = action.product.title,
+                            price = action.product.price,
+                            thumbnail = action.product.thumbnail,
+                            discountPercentage = action.product.discountPercentage,
+                            category = action.product.category,
+                            isPhone = false
+                        )
+                    )
+                }
+            }
+            is HomeContract.HomeAction.AddPhoneToCart -> {
+                viewModelScope.launch {
+                    addToCartUseCase(
+                        CartItem(
+                            id = action.phone.id,
+                            title = action.phone.title,
+                            price = action.phone.price,
+                            thumbnail = action.phone.thumbnail,
+                            discountPercentage = action.phone.discountPercentage,
+                            category = action.phone.category,
+                            isPhone = true
+                        )
+                    )
+                }
+            }
         }
     }
     private fun getPhones(){

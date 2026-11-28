@@ -16,7 +16,8 @@ object HomeContract {
     sealed interface HomeAction {
         data object GetProducts : HomeAction
         data object GetCategories: HomeAction
-
         data object GetPhones: HomeAction
+        data class AddToCart(val product: ProductModel) : HomeAction
+        data class AddPhoneToCart(val phone: PhoneModel) : HomeAction
     }
 }

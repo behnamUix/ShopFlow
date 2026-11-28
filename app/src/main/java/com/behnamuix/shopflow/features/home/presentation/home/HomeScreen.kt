@@ -82,6 +82,7 @@ import com.behnamuix.shopflow.core.navigation.CategoriesRoute
 import com.behnamuix.shopflow.core.navigation.Navigator
 import com.behnamuix.shopflow.core.navigation.ProductDetailRoute
 import com.behnamuix.shopflow.core.ui.ShopFlowSearchBar
+import com.behnamuix.shopflow.features.cart.presentation.CartViewModel
 import com.behnamuix.shopflow.features.home.data.remote.dto.home.FakeCategories
 import com.behnamuix.shopflow.features.home.domain.model.PhoneModel
 import com.behnamuix.shopflow.features.home.domain.model.ProductModel
@@ -94,12 +95,14 @@ import kotlin.random.Random
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
+    cartViewModel: CartViewModel = hiltViewModel(),
     nav: Navigator
 ) {
     val homeState by viewModel.homeState.collectAsStateWithLifecycle()
+    val cartState by cartViewModel.state.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     val favoriteIds = remember { mutableStateListOf<Int>() }
-    val addedToCartIds = remember { mutableStateListOf<Int>() }
+    val addedToCartIds = remember(cartState.items) { cartState.items.map { it.id } }
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
@@ -153,7 +156,7 @@ fun HomeScreen(
             item {
                 CustomToolbar(
                     nav = nav,
-                    cartCount = addedToCartIds.size + 3
+                    cartCount = cartState.items.sumOf { it.quantity }
                 )
             }
 
@@ -196,10 +199,14 @@ fun HomeScreen(
                             if (favoriteIds.contains(id)) favoriteIds.remove(id) else favoriteIds.add(id)
                         },
                         onAddToCartClick = { id, name ->
-                            if (!addedToCartIds.contains(id)) {
-                                addedToCartIds.add(id)
-                                Toast.makeText(context, "$name به سبد خرید اضافه شد", Toast.LENGTH_SHORT).show()
+                            val product = homeState.products.find { it.id == id }
+                            val phone = homeState.phones.find { it.id == id }
+                            if (product != null) {
+                                viewModel.onAction(HomeContract.HomeAction.AddToCart(product))
+                            } else if (phone != null) {
+                                viewModel.onAction(HomeContract.HomeAction.AddPhoneToCart(phone))
                             }
+                            Toast.makeText(context, "$name به سبد خرید اضافه شد", Toast.LENGTH_SHORT).show()
                         },
                         onProductClick = onProductClick
                     )
@@ -235,8 +242,9 @@ fun HomeScreen(
                                 if (favoriteIds.contains(id)) favoriteIds.remove(id) else favoriteIds.add(id)
                             },
                             onAddToCartClick = { id, name ->
-                                if (!addedToCartIds.contains(id)) {
-                                    addedToCartIds.add(id)
+                                val product = homeState.products.find { it.id == id }
+                                if (product != null) {
+                                    viewModel.onAction(HomeContract.HomeAction.AddToCart(product))
                                     Toast.makeText(context, "$name به سبد خرید اضافه شد", Toast.LENGTH_SHORT).show()
                                 }
                             },
@@ -259,8 +267,9 @@ fun HomeScreen(
                                 if (favoriteIds.contains(id)) favoriteIds.remove(id) else favoriteIds.add(id)
                             },
                             onAddToCartClick = { id, name ->
-                                if (!addedToCartIds.contains(id)) {
-                                    addedToCartIds.add(id)
+                                val phone = homeState.phones.find { it.id == id }
+                                if (phone != null) {
+                                    viewModel.onAction(HomeContract.HomeAction.AddPhoneToCart(phone))
                                     Toast.makeText(context, "$name به سبد خرید اضافه شد", Toast.LENGTH_SHORT).show()
                                 }
                             },
@@ -281,8 +290,9 @@ fun HomeScreen(
                                 if (favoriteIds.contains(id)) favoriteIds.remove(id) else favoriteIds.add(id)
                             },
                             onAddToCartClick = { id, name ->
-                                if (!addedToCartIds.contains(id)) {
-                                    addedToCartIds.add(id)
+                                val product = homeState.products.find { it.id == id }
+                                if (product != null) {
+                                    viewModel.onAction(HomeContract.HomeAction.AddToCart(product))
                                     Toast.makeText(context, "$name به سبد خرید اضافه شد", Toast.LENGTH_SHORT).show()
                                 }
                             },
@@ -308,8 +318,9 @@ fun HomeScreen(
                                 if (favoriteIds.contains(id)) favoriteIds.remove(id) else favoriteIds.add(id)
                             },
                             onAddToCartClick = { id, name ->
-                                if (!addedToCartIds.contains(id)) {
-                                    addedToCartIds.add(id)
+                                val product = homeState.products.find { it.id == id }
+                                if (product != null) {
+                                    viewModel.onAction(HomeContract.HomeAction.AddToCart(product))
                                     Toast.makeText(context, "$name به سبد خرید اضافه شد", Toast.LENGTH_SHORT).show()
                                 }
                             },
@@ -337,8 +348,9 @@ fun HomeScreen(
                                 if (favoriteIds.contains(id)) favoriteIds.remove(id) else favoriteIds.add(id)
                             },
                             onAddToCartClick = { id, name ->
-                                if (!addedToCartIds.contains(id)) {
-                                    addedToCartIds.add(id)
+                                val product = homeState.products.find { it.id == id }
+                                if (product != null) {
+                                    viewModel.onAction(HomeContract.HomeAction.AddToCart(product))
                                     Toast.makeText(context, "$name به سبد خرید اضافه شد", Toast.LENGTH_SHORT).show()
                                 }
                             },
@@ -359,8 +371,9 @@ fun HomeScreen(
                                 if (favoriteIds.contains(id)) favoriteIds.remove(id) else favoriteIds.add(id)
                             },
                             onAddToCartClick = { id, name ->
-                                if (!addedToCartIds.contains(id)) {
-                                    addedToCartIds.add(id)
+                                val product = homeState.products.find { it.id == id }
+                                if (product != null) {
+                                    viewModel.onAction(HomeContract.HomeAction.AddToCart(product))
                                     Toast.makeText(context, "$name به سبد خرید اضافه شد", Toast.LENGTH_SHORT).show()
                                 }
                             },
