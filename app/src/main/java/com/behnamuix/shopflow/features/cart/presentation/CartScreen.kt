@@ -48,7 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -60,7 +59,32 @@ import com.behnamuix.shopflow.features.cart.domain.model.CartItem
 import com.behnamuix.shopflow.ui.theme.Bakh
 import java.text.NumberFormat
 import java.util.Locale
-import kotlin.math.roundToInt
+
+private fun String.toPersianDigits(): String {
+    return this.map { char ->
+        when (char) {
+            '0' -> '۰'
+            '1' -> '۱'
+            '2' -> '۲'
+            '3' -> '۳'
+            '4' -> '۴'
+            '5' -> '۵'
+            '6' -> '۶'
+            '7' -> '۷'
+            '8' -> '۸'
+            '9' -> '۹'
+            else -> char
+        }
+    }.joinToString("")
+}
+
+private fun Long.formatPricePersian(): String {
+    return NumberFormat.getNumberInstance(Locale.US).format(this).toPersianDigits()
+}
+
+private fun Int.toPersianDigits(): String {
+    return this.toString().toPersianDigits()
+}
 
 @Composable
 fun CartScreen(
@@ -69,20 +93,20 @@ fun CartScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    Scaffold(
-        bottomBar = {
-            if (state.items.isNotEmpty()) {
-                CartSummaryBottomBar(
-                    payableAmount = state.payableAmount,
-                    totalDiscount = state.totalDiscount,
-                    onCheckout = {
-                        Toast.makeText(context, "به ثبت سفارش منتقل می‌شوید...", Toast.LENGTH_SHORT).show()
-                    }
-                )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Scaffold(
+            bottomBar = {
+                if (state.items.isNotEmpty()) {
+                    CartSummaryBottomBar(
+                        payableAmount = state.payableAmount,
+                        discountPercentage = state.discountPercentage,
+                        onCheckout = {
+                            Toast.makeText(context, "به ثبت سفارش منتقل می‌شوید...", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
             }
-        }
-    ) { innerPadding ->
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        ) { innerPadding ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -111,9 +135,10 @@ fun CartScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "سبد خرید شما (${state.items.sumOf { it.quantity }} کالا)",
+                                    text = "سبد خرید شما (${state.items.sumOf { it.quantity }.toPersianDigits()} کالا)",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = Bakh,
                                     color = Color.White
                                 )
 
@@ -122,6 +147,7 @@ fun CartScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFEF4444),
                                     fontWeight = FontWeight.Bold,
+                                    fontFamily = Bakh,
                                     modifier = Modifier.clickable {
                                         viewModel.onAction(CartContract.Action.ClearCart)
                                     }
@@ -204,6 +230,7 @@ fun CartItemCard(
                         text = item.title,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
+                        fontFamily = Bakh,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -226,7 +253,7 @@ fun CartItemCard(
                 // Price
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = NumberFormat.getNumberInstance(Locale.US).format(priceInToman),
+                        text = priceInToman.formatPricePersian(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         fontFamily = Bakh,
@@ -236,6 +263,7 @@ fun CartItemCard(
                     Text(
                         text = "تومان",
                         style = MaterialTheme.typography.labelSmall,
+                        fontFamily = Bakh,
                         color = Color(0xFF8E8E93)
                     )
                 }
@@ -262,7 +290,7 @@ fun CartItemCard(
                     }
 
                     Text(
-                        text = item.quantity.toString(),
+                        text = item.quantity.toPersianDigits(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         fontFamily = Bakh,
@@ -317,12 +345,14 @@ fun EmptyCartView(modifier: Modifier = Modifier) {
             text = "سبد خرید شما خالی است!",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
+            fontFamily = Bakh,
             color = Color.White
         )
 
         Text(
             text = "می‌توانید محصولات مورد علاقه خود را به سبد خرید اضافه کنید.",
             style = MaterialTheme.typography.bodySmall,
+            fontFamily = Bakh,
             color = Color(0xFF8E8E93),
             textAlign = TextAlign.Center
         )
@@ -332,65 +362,84 @@ fun EmptyCartView(modifier: Modifier = Modifier) {
 @Composable
 fun CartSummaryBottomBar(
     payableAmount: Long,
-    totalDiscount: Long,
-    onCheckout: () -> Unit
+    discountPercentage: Int,
+    onCheckout: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E)),
-        elevation = CardDefaults.cardElevation(8.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Card(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E)),
+            elevation = CardDefaults.cardElevation(8.dp)
         ) {
-            if (totalDiscount > 0) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("سود شما از خرید:", style = MaterialTheme.typography.bodySmall, color = Color(0xFFEF4444))
-                    Text(
-                        text = "${NumberFormat.getNumberInstance(Locale.US).format(totalDiscount)} تومان",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFEF4444),
-                        fontFamily = Bakh,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("مبلغ قابل پرداخت:", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8E8E93))
+                // Right side: Discount badge + Payable amount label + Single Payable Price
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (discountPercentage > 0) {
+                        Card(
+                            shape = RoundedCornerShape(6.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFEF4444).copy(alpha = 0.15f))
+                        ) {
+                            Text(
+                                text = "با ${discountPercentage.toPersianDigits()}٪ تخفیف",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFEF4444),
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = Bakh,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "مبلغ قابل پرداخت",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF8E8E93),
+                        fontFamily = Bakh
+                    )
+
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = NumberFormat.getNumberInstance(Locale.US).format(payableAmount),
+                            text = payableAmount.formatPricePersian(),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             fontFamily = Bakh,
                             color = Color.White
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("تومان", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
+                        Text(
+                            text = "تومان",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = Bakh,
+                            color = Color(0xFF8E8E93)
+                        )
                     }
                 }
 
+                // Left side: Checkout Button
                 Button(
                     onClick = onCheckout,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                    modifier = Modifier.height(44.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 4.dp)
+                    modifier = Modifier.height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp)
                 ) {
-                    Text("ادامه فرآیند خرید", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 12.sp)
+                    Text(
+                        text = "ادامه فرآیند خرید",
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = Bakh,
+                        color = Color.White,
+                        fontSize = 13.sp
+                    )
                 }
             }
         }

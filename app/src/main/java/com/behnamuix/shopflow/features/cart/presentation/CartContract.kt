@@ -19,6 +19,9 @@ object CartContract {
 
         val payableAmount: Long
             get() = rawTotalPrice - totalDiscount
+
+        val discountPercentage: Int
+            get() = if (rawTotalPrice > 0) ((totalDiscount.toDouble() / rawTotalPrice.toDouble()) * 100).toInt() else 0
     }
 
     sealed interface Action {
