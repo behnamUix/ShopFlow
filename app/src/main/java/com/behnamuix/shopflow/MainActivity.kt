@@ -19,6 +19,7 @@ import com.behnamuix.shopflow.core.navigation.CartRoute
 import com.behnamuix.shopflow.core.navigation.CategoriesRoute
 import com.behnamuix.shopflow.core.navigation.HomeRoute
 import com.behnamuix.shopflow.core.navigation.Navigator
+import com.behnamuix.shopflow.core.navigation.ProductDetailRoute
 import com.behnamuix.shopflow.core.navigation.ProfileRoute
 import com.behnamuix.shopflow.core.navigation.WishlistRoute
 import com.behnamuix.shopflow.core.navigation.rememberNavigationState
@@ -26,6 +27,7 @@ import com.behnamuix.shopflow.core.navigation.ui.ShopFlowBottomNavigation
 import com.behnamuix.shopflow.features.cart.presentation.CartScreen
 import com.behnamuix.shopflow.features.categories.presentation.CategoriesScreen
 import com.behnamuix.shopflow.features.home.presentation.home.HomeScreen
+import com.behnamuix.shopflow.features.product_detail.presentation.ProductDetailScreen
 import com.behnamuix.shopflow.features.profile.presentation.ProfileScreen
 import com.behnamuix.shopflow.features.wishlist.presentation.WishlistScreen
 import com.behnamuix.shopflow.ui.theme.ShopFlowTheme
@@ -72,6 +74,13 @@ fun MainScreen() {
         }
         entry<ProfileRoute> {
             ProfileScreen()
+        }
+        entry<ProductDetailRoute> { route ->
+            ProductDetailScreen(
+                productId = route.productId,
+                isPhone = route.isPhone,
+                nav = navigator
+            )
         }
     }
 

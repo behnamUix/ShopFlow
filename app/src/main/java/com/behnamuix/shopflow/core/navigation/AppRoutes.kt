@@ -32,6 +32,9 @@ data object WishlistRoute : AppRoute
 @Serializable
 data object ProfileRoute : AppRoute
 
+@Serializable
+data class ProductDetailRoute(val productId: Int, val isPhone: Boolean = false) : AppRoute
+
 enum class BottomNavItem(
     val route: NavKey,
     val title: String,
