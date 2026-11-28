@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,17 +21,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.rounded.Check
@@ -38,12 +44,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,13 +59,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -67,11 +74,85 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.behnamuix.shopflow.core.navigation.Navigator
+import com.behnamuix.shopflow.features.home.domain.model.ProductDimensions
+import com.behnamuix.shopflow.features.home.domain.model.ProductReview
 import com.behnamuix.shopflow.ui.theme.Bakh
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 
+private fun String.toPersianDigits(): String {
+    return this.map { char ->
+        when (char) {
+            '0' -> '۰'
+            '1' -> '۱'
+            '2' -> '۲'
+            '3' -> '۳'
+            '4' -> '۴'
+            '5' -> '۵'
+            '6' -> '۶'
+            '7' -> '۷'
+            '8' -> '۸'
+            '9' -> '۹'
+            else -> char
+        }
+    }.joinToString("")
+}
+
+private fun Int.toPersianDigits(): String {
+    return this.toString().toPersianDigits()
+}
+
+private fun Long.formatPricePersian(): String {
+    return NumberFormat.getNumberInstance(Locale.US).format(this).toPersianDigits()
+}
+
+private fun Double.formatPersianDecimal(): String {
+    return String.format(Locale.US, "%.2f", this).toPersianDigits()
+}
+
+private fun translateShipping(text: String): String {
+    return when {
+        text.contains("1-2", ignoreCase = true) -> "ارسال سریع در ۱ تا ۲ روز کاری"
+        text.contains("3-5", ignoreCase = true) -> "ارسال در ۳ تا ۵ روز کاری"
+        text.contains("Ships in", ignoreCase = true) -> text.replace("Ships in", "ارسال در ").toPersianDigits()
+        text.isBlank() -> "ارسال در ۱ تا ۲ روز کاری"
+        else -> text.toPersianDigits()
+    }
+}
+
+private fun translateWarranty(text: String): String {
+    return when {
+        text.contains("3 months", ignoreCase = true) -> "گارانتی ۳ ماهه معتبر"
+        text.contains("6 months", ignoreCase = true) -> "گارانتی ۶ ماهه معتبر"
+        text.contains("1 year", ignoreCase = true) -> "گارانتی ۱ ساله شرکتی"
+        text.contains("No warranty", ignoreCase = true) -> "بدون گارانتی"
+        text.isBlank() -> "ضمانت سلامت اصالت"
+        else -> text.toPersianDigits()
+    }
+}
+
+private fun translateReturnPolicy(text: String): String {
+    return when {
+        text.contains("No return", ignoreCase = true) -> "بدون مهلت مرجوعی"
+        text.contains("30 days", ignoreCase = true) -> "۳۰ روز مهلت بازگشت کالا"
+        text.contains("7 days", ignoreCase = true) -> "۷ روز ضمانت بازگشت"
+        text.isBlank() -> "ضمانت بازگشت کالا"
+        else -> text.toPersianDigits()
+    }
+}
+
+private fun translateAvailability(text: String): String {
+    return when {
+        text.contains("In Stock", ignoreCase = true) -> "موجود در انبار"
+        text.contains("Low Stock", ignoreCase = true) -> "موجودی محدود"
+        text.contains("Out of Stock", ignoreCase = true) -> "ناموجود"
+        text.isBlank() -> "موجود"
+        else -> text
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProductDetailScreen(
     productId: Int,
@@ -86,21 +167,44 @@ fun ProductDetailScreen(
         viewModel.onAction(ProductDetailContract.Action.LoadProduct(productId, isPhone))
     }
 
-    val title = state.product?.title ?: state.phone?.title ?: "جزئیات محصول"
-    val thumbnail = state.product?.thumbnail ?: state.phone?.thumbnail ?: ""
-    val images = state.product?.images ?: state.phone?.images ?: listOf(thumbnail)
-    val price = ((state.product?.price ?: state.phone?.price ?: 0.0) * 269_000).toLong()
-    val discount = state.product?.discountPercentage ?: state.phone?.discountPercentage ?: 0.0
-    val rating = state.product?.rating ?: state.phone?.rating ?: 0.0
-    val category = state.product?.category ?: state.phone?.category ?: "عمومی"
-    val description = state.product?.description ?: state.phone?.description ?: "توضیحی ثبت نشده است."
-    val brand = state.product?.brand ?: state.phone?.brand ?: "نامشخص"
+    val product = state.product
+    val phone = state.phone
+
+    val title = product?.title ?: phone?.title ?: "جزئیات محصول"
+    val thumbnail = product?.thumbnail ?: phone?.thumbnail ?: ""
+    val images = product?.images ?: phone?.images ?: listOf(thumbnail)
+    val priceDouble = product?.price ?: phone?.price ?: 0.0
+    val discount = product?.discountPercentage ?: phone?.discountPercentage ?: 0.0
+    val rating = product?.rating ?: phone?.rating ?: 0.0
+    val category = product?.category ?: phone?.category ?: "عمومی"
+    val description = product?.description ?: phone?.description ?: "توضیحی ثبت نشده است."
+    val brand = product?.brand ?: phone?.brand ?: "نامشخص"
+    val stock = product?.stock ?: phone?.stock ?: 0
+    val sku = product?.sku ?: phone?.sku ?: "نامشخص"
+    val weight = product?.weight ?: phone?.weight ?: 0
+    val warrantyInfo = product?.warrantyInformation ?: phone?.warrantyInformation ?: ""
+    val shippingInfo = product?.shippingInformation ?: phone?.shippingInformation ?: ""
+    val availabilityStatus = product?.availabilityStatus ?: phone?.availabilityStatus ?: ""
+    val returnPolicy = product?.returnPolicy ?: phone?.returnPolicy ?: ""
+    val minOrderQty = product?.minimumOrderQuantity ?: phone?.minimumOrderQuantity ?: 1
+    val tags = product?.tags ?: phone?.tags ?: emptyList()
+    val reviews = product?.reviews ?: emptyList()
+    val dimensions = product?.dimensions
+
+    val payablePriceInToman = (priceDouble * 269_000).toLong()
+    val originalPriceInToman = if (discount > 0) {
+        (payablePriceInToman / (1 - (discount / 100.0))).toLong()
+    } else {
+        payablePriceInToman
+    }
 
     Scaffold(
         bottomBar = {
             if (!state.isLoading && state.errorMessage == null) {
                 ProductDetailBottomBar(
-                    price = price,
+                    payablePrice = payablePriceInToman,
+                    originalPrice = originalPriceInToman,
+                    discountPercentage = discount,
                     isAddedToCart = state.isAddedToCart,
                     onAddToCart = {
                         viewModel.onAction(ProductDetailContract.Action.AddToCart)
@@ -129,7 +233,8 @@ fun ProductDetailScreen(
                 Text(
                     text = state.errorMessage ?: "خطا در بارگذاری",
                     color = Color.White,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontFamily = Bakh
                 )
             }
         } else {
@@ -141,7 +246,7 @@ fun ProductDetailScreen(
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Top Bar
+                    // 1. Top Bar
                     item {
                         Row(
                             modifier = Modifier
@@ -159,9 +264,10 @@ fun ProductDetailScreen(
                             }
 
                             Text(
-                                text = "اطلاعات محصول",
+                                text = "اطلاعات و جزئیات محصول",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
+                                fontFamily = Bakh,
                                 color = Color.White
                             )
 
@@ -188,12 +294,12 @@ fun ProductDetailScreen(
                         }
                     }
 
-                    // Main Image Section
+                    // 2. Main Image Card + Badges
                     item {
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(260.dp)
+                                .height(270.dp)
                                 .padding(horizontal = 16.dp),
                             shape = RoundedCornerShape(20.dp),
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E))
@@ -212,6 +318,7 @@ fun ProductDetailScreen(
                                         .padding(16.dp)
                                 )
 
+                                // Discount Badge (Top End)
                                 if (discount > 0) {
                                     Card(
                                         modifier = Modifier
@@ -221,12 +328,41 @@ fun ProductDetailScreen(
                                         colors = CardDefaults.cardColors(containerColor = Color(0xFFEF4444))
                                     ) {
                                         Text(
-                                            text = "${discount.roundToInt()}٪ تخفیف",
+                                            text = "با ${discount.formatPersianDecimal()}٪ تخفیف",
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             fontFamily = Bakh,
                                             fontSize = 11.sp,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                // Availability Badge (Top Start)
+                                Surface(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(12.dp),
+                                    shape = RoundedCornerShape(50),
+                                    color = Color(0xFF10B981).copy(alpha = 0.15f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFF10B981))
+                                        )
+                                        Text(
+                                            text = "${translateAvailability(availabilityStatus)} (${stock.toPersianDigits()} عدد)",
+                                            color = Color(0xFF10B981),
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = Bakh,
+                                            fontSize = 10.sp
                                         )
                                     }
                                 }
@@ -234,7 +370,7 @@ fun ProductDetailScreen(
                         }
                     }
 
-                    // Image Thumbnails Row (if multiple)
+                    // 3. Thumbnails Strip
                     if (images.size > 1) {
                         item {
                             LazyRow(
@@ -272,7 +408,7 @@ fun ProductDetailScreen(
                         }
                     }
 
-                    // Title & Category & Rating
+                    // 4. Main Product Info Header
                     item {
                         Column(
                             modifier = Modifier
@@ -280,79 +416,163 @@ fun ProductDetailScreen(
                                 .padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            // Category & Brand Badges Row
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "دسته: $category | برند: $brand",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF8E8E93)
-                                )
+                                Surface(
+                                    color = Color(0xFF2C2C2E),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "دسته: $category",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.LightGray,
+                                        fontFamily = Bakh,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
 
+                                Surface(
+                                    color = Color(0xFF2C2C2E),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "برند: $brand",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.LightGray,
+                                        fontFamily = Bakh,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+
+                            // Title
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = Bakh,
+                                color = Color.White
+                            )
+
+                            // Rating & Reviews Summary
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = null,
                                         tint = Color(0xFFFFD700),
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = "$rating / 5",
-                                        style = MaterialTheme.typography.labelMedium,
+                                        text = "${rating.formatPersianDecimal()} از ۵",
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = Color.White,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = Bakh
+                                    )
+                                }
+
+                                if (reviews.isNotEmpty()) {
+                                    Text(
+                                        text = "•",
+                                        color = Color(0xFF8E8E93)
+                                    )
+                                    Text(
+                                        text = "(${reviews.size.toPersianDigits()} دیدگاه ثبت شده)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF8E8E93),
+                                        fontFamily = Bakh
                                     )
                                 }
                             }
 
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                    }
-
-                    // Specifications & Trust Badges
-                    item {
-                        OutlinedCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, Color(0xFF2C2C2E)),
-                            colors = CardDefaults.outlinedCardColors(containerColor = Color(0xFF1C1C1E))
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                horizontalArrangement = Arrangement.SpaceAround
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.LocalShipping, null, tint = Color(0xFF3B82F6), modifier = Modifier.size(20.dp))
-                                    Spacer(Modifier.height(4.dp))
-                                    Text("ارسال اکسپرس", fontSize = 10.sp, color = Color.LightGray)
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.VerifiedUser, null, tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
-                                    Spacer(Modifier.height(4.dp))
-                                    Text("ضمانت اصالت", fontSize = 10.sp, color = Color.LightGray)
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.Lock, null, tint = Color(0xFFEF4444), modifier = Modifier.size(20.dp))
-                                    Spacer(Modifier.height(4.dp))
-                                    Text("موجود در انبار", fontSize = 10.sp, color = Color.LightGray)
+                            // Tags Chips Row
+                            if (tags.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.padding(top = 4.dp)
+                                ) {
+                                    tags.forEach { tag ->
+                                        Surface(
+                                            color = Color(0xFF1C1C1E),
+                                            shape = RoundedCornerShape(50),
+                                            border = BorderStroke(1.dp, Color(0xFF2C2C2E))
+                                        ) {
+                                            Text(
+                                                text = "#$tag",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFF8E8E93),
+                                                fontFamily = Bakh,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // Description Section
+                    // 5. Trust & Guarantee Feature Grid (4 Cards)
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                TrustCard(
+                                    icon = Icons.Default.LocalShipping,
+                                    iconColor = Color(0xFF3B82F6),
+                                    title = "ارسال سریع",
+                                    subtitle = translateShipping(shippingInfo),
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                TrustCard(
+                                    icon = Icons.Default.VerifiedUser,
+                                    iconColor = Color(0xFF10B981),
+                                    title = "گارانتی",
+                                    subtitle = translateWarranty(warrantyInfo),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                TrustCard(
+                                    icon = Icons.Default.Autorenew,
+                                    iconColor = Color(0xFFF59E0B),
+                                    title = "سیاست مرجوعی",
+                                    subtitle = translateReturnPolicy(returnPolicy),
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                TrustCard(
+                                    icon = Icons.Default.ShoppingCart,
+                                    iconColor = Color(0xFFA855F7),
+                                    title = "حداقل سفارش",
+                                    subtitle = "${minOrderQty.toPersianDigits()} عدد",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    // 6. Technical Specifications Card (جدول مشخصات فنی)
                     item {
                         Column(
                             modifier = Modifier
@@ -361,9 +581,55 @@ fun ProductDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "توضیحات و مشخصات کالا",
+                                text = "مشخصات فنی و ابعاد",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
+                                fontFamily = Bakh,
+                                color = Color.White
+                            )
+
+                            OutlinedCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, Color(0xFF2C2C2E)),
+                                colors = CardDefaults.outlinedCardColors(containerColor = Color(0xFF1C1C1E))
+                            ) {
+                                Column {
+                                    SpecRow(label = "کد انبارداری (SKU)", value = sku)
+                                    SpecRow(label = "برند سازنده", value = brand)
+                                    SpecRow(label = "موجودی انبار", value = "${stock.toPersianDigits()} عدد")
+                                    SpecRow(label = "وزن محصول", value = "${weight.toPersianDigits()} گرم")
+
+                                    if (dimensions != null) {
+                                        SpecRow(
+                                            label = "ابعاد (عرض × ارتفاع × عمق)",
+                                            value = "${dimensions.width.formatPersianDecimal()} × ${dimensions.height.formatPersianDecimal()} × ${dimensions.depth.formatPersianDecimal()} سانتی‌متر"
+                                        )
+                                    }
+
+                                    SpecRow(
+                                        label = "حداقل سفارش",
+                                        value = "${minOrderQty.toPersianDigits()} عدد",
+                                        isLast = true
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 7. Product Description Section
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "توضیحات و نقد محصول",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = Bakh,
                                 color = Color.White
                             )
 
@@ -375,10 +641,35 @@ fun ProductDetailScreen(
                                 Text(
                                     text = description,
                                     style = MaterialTheme.typography.bodyMedium,
+                                    fontFamily = Bakh,
                                     color = Color(0xFFD1D5DB),
                                     lineHeight = 24.sp,
                                     modifier = Modifier.padding(16.dp)
                                 )
+                            }
+                        }
+                    }
+
+                    // 8. User Reviews Section
+                    if (reviews.isNotEmpty()) {
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "نظرات کاربران (${reviews.size.toPersianDigits()})",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = Bakh,
+                                    color = Color.White
+                                )
+
+                                reviews.forEach { review ->
+                                    ReviewCard(review = review)
+                                }
                             }
                         }
                     }
@@ -389,8 +680,166 @@ fun ProductDetailScreen(
 }
 
 @Composable
+fun TrustCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconColor: Color,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    OutlinedCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, Color(0xFF2C2C2E)),
+        colors = CardDefaults.outlinedCardColors(containerColor = Color(0xFF1C1C1E))
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(iconColor.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF8E8E93),
+                    fontFamily = Bakh
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    fontFamily = Bakh,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SpecRow(
+    label: String,
+    value: String,
+    isLast: Boolean = false
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF8E8E93),
+                fontFamily = Bakh
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                fontFamily = Bakh
+            )
+        }
+        if (!isLast) {
+            HorizontalDivider(color = Color(0xFF2C2C2E), thickness = 0.8.dp)
+        }
+    }
+}
+
+@Composable
+fun ReviewCard(review: ProductReview) {
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, Color(0xFF2C2C2E)),
+        colors = CardDefaults.outlinedCardColors(containerColor = Color(0xFF1C1C1E))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF2C2C2E)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = Color.LightGray,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Text(
+                        text = review.reviewerName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        fontFamily = Bakh
+                    )
+                }
+
+                // Rating Stars
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (i in 1..5) {
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = null,
+                            tint = if (i <= review.rating) Color(0xFFFFD700) else Color(0xFF3A3A3C),
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = review.comment,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFD1D5DB),
+                fontFamily = Bakh
+            )
+        }
+    }
+}
+
+@Composable
 fun ProductDetailBottomBar(
-    price: Long,
+    payablePrice: Long,
+    originalPrice: Long,
+    discountPercentage: Double,
     isAddedToCart: Boolean,
     onAddToCart: () -> Unit
 ) {
@@ -409,14 +858,26 @@ fun ProductDetailBottomBar(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text(
-                        text = "قیمت کل:",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF8E8E93)
-                    )
+                    if (discountPercentage > 0 && originalPrice > payablePrice) {
+                        Text(
+                            text = "${originalPrice.formatPricePersian()} تومان",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF8E8E93),
+                            fontFamily = Bakh,
+                            textDecoration = TextDecoration.LineThrough
+                        )
+                    } else {
+                        Text(
+                            text = "قیمت محصول:",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF8E8E93),
+                            fontFamily = Bakh
+                        )
+                    }
+
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = NumberFormat.getNumberInstance(Locale.US).format(price),
+                            text = payablePrice.formatPricePersian(),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             fontFamily = Bakh,
@@ -426,7 +887,8 @@ fun ProductDetailBottomBar(
                         Text(
                             text = "تومان",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.LightGray
+                            fontFamily = Bakh,
+                            color = Color(0xFF8E8E93)
                         )
                     }
                 }
@@ -437,8 +899,8 @@ fun ProductDetailBottomBar(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isAddedToCart) Color(0xFF10B981) else Color(0xFFEF4444)
                     ),
-                    modifier = Modifier.height(44.dp),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp)
+                    modifier = Modifier.height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp)
                 ) {
                     if (isAddedToCart) {
                         Row(
@@ -446,10 +908,28 @@ fun ProductDetailBottomBar(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                            Text("افزوده شد به سبد", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 12.sp)
+                            Text(
+                                text = "افزوده شد به سبد",
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = Bakh,
+                                color = Color.White,
+                                fontSize = 13.sp
+                            )
                         }
                     } else {
-                        Text("افزودن به سبد خرید", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 12.sp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Default.ShoppingCart, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Text(
+                                text = "افزودن به سبد خرید",
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = Bakh,
+                                color = Color.White,
+                                fontSize = 13.sp
+                            )
+                        }
                     }
                 }
             }
