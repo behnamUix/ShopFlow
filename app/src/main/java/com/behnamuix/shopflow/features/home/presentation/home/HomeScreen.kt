@@ -86,15 +86,18 @@ import com.behnamuix.shopflow.features.cart.presentation.CartViewModel
 import com.behnamuix.shopflow.features.home.data.remote.dto.home.FakeCategories
 import com.behnamuix.shopflow.features.home.domain.model.PhoneModel
 import com.behnamuix.shopflow.features.home.domain.model.ProductModel
+import com.behnamuix.shopflow.features.profile.presentation.ProfileViewModel
 import com.behnamuix.shopflow.ui.theme.Bakh
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import androidx.compose.runtime.collectAsState
 
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
+
     cartViewModel: CartViewModel = hiltViewModel(),
     nav: Navigator
 ) {
@@ -155,6 +158,7 @@ fun HomeScreen(
             // 1. Toolbar
             item {
                 CustomToolbar(
+
                     nav = nav,
                     cartCount = cartState.items.sumOf { it.quantity }
                 )
@@ -391,6 +395,7 @@ fun HomeScreen(
 // -----------------------------------------------------------------------------
 @Composable
 fun CustomToolbar(
+    profileViewModel: ProfileViewModel = hiltViewModel(),
     nav: Navigator,
     cartCount: Int
 ) {
@@ -474,7 +479,7 @@ fun CustomToolbar(
             ) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "سلام بهنام محجوب عزیز 👋",
+                        text = "  سلام ${profileViewModel.state.collectAsState().value.inputName} عزیز 👋",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
